@@ -327,11 +327,27 @@ if [ "$COM_FALHAS" = 1 ]; then
     docker compose start fidelity >/dev/null 2>&1
     echo "  a compra levou ${DURACAO}s para responder"
     confere "a compra devolveu 201" "$STATUS" "201"
-    confere_jq "a resposta declara o bônus não creditado" \
-        '.degraded==true and .degradations==["bonus-not-credited"]' "$TMP/f1.json"
+    confere_jq "a resposta declara o bônus pendente" \
+        '.degraded==true and .degradations==["bonus-pending"]' "$TMP/f1.json"
     confere "o assento foi consumido uma vez" "$(assentos "$VOO4" "$DIA4")" "$((ANTES_ASSENTOS - 1))"
     confere "GET /sales ganhou exatamente 1 linha" "$(total_vendas)" "$((ANTES_VENDAS + 1))"
     esperar_saudavel fidelity || echo "  aviso: o Fidelity não voltou a ficar saudável"
+
+    BONUS_ESPERADO="$(jq -r .bonus "$TMP/f1.json")"
+    CID_F1="$(cid_da_resposta f1)"
+    for _ in $(seq 1 15); do
+        pontos "$EXEC-o4" > "$TMP/pf1.json" 2>/dev/null
+        [ "$(jq -r '.entries | length' "$TMP/pf1.json" 2>/dev/null)" -ge 1 ] 2>/dev/null && break
+        sleep 1
+    done
+    sleep 2
+    pontos "$EXEC-o4" > "$TMP/pf1.json" 2>/dev/null
+    confere "Fidelity recebeu o bônus pendente exatamente uma vez" \
+        "$(jq -r '.entries | length' "$TMP/pf1.json")" "1"
+    confere "totalPoints após reenvio bate com o bônus da compra" \
+        "$(jq -r .totalPoints "$TMP/pf1.json")" "$BONUS_ESPERADO"
+    confere "entrada reenviada no Fidelity preserva o cid da compra" \
+        "$(jq -r '.entries[0].cid' "$TMP/pf1.json")" "$CID_F1"
 fi
 
 # ------------------------------------------------------------------ resumo

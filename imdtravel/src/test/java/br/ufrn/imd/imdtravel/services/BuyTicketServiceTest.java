@@ -14,14 +14,20 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
+import java.net.ConnectException;
+import java.net.http.HttpTimeoutException;
 import java.util.List;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.web.client.ResourceAccessException;
 
 import br.ufrn.imd.imdtravel.client.AirlinesClient;
 import br.ufrn.imd.imdtravel.client.ExchangeClient;
 import br.ufrn.imd.imdtravel.client.FidelityClient;
+import br.ufrn.imd.imdtravel.config.CorrelationContext;
 import br.ufrn.imd.imdtravel.config.JsonLogger;
 import br.ufrn.imd.imdtravel.config.ResilienceProperties;
 import br.ufrn.imd.imdtravel.dtos.BuyTicketRequest;
@@ -36,7 +42,9 @@ import br.ufrn.imd.imdtravel.exceptions.InvalidRequestException;
 import br.ufrn.imd.imdtravel.exceptions.NotFoundException;
 import br.ufrn.imd.imdtravel.exceptions.SaleUnknownException;
 import br.ufrn.imd.imdtravel.exceptions.SoldOutException;
+import br.ufrn.imd.imdtravel.models.PendingBonus;
 import br.ufrn.imd.imdtravel.models.Sale;
+import br.ufrn.imd.imdtravel.repositories.PendingBonusRepository;
 import br.ufrn.imd.imdtravel.repositories.SalesRepository;
 
 class BuyTicketServiceTest {
@@ -45,6 +53,7 @@ class BuyTicketServiceTest {
     private ExchangeClient exchange;
     private FidelityClient fidelity;
     private SalesRepository sales;
+    private PendingBonusRepository pendingBonuses;
     private BuyTicketService service;
 
     @BeforeEach
@@ -53,8 +62,14 @@ class BuyTicketServiceTest {
         exchange = mock(ExchangeClient.class);
         fidelity = mock(FidelityClient.class);
         sales = mock(SalesRepository.class);
-        service = new BuyTicketService(airlines, exchange, fidelity, sales,
+        pendingBonuses = mock(PendingBonusRepository.class);
+        service = new BuyTicketService(airlines, exchange, fidelity, sales, pendingBonuses,
                 ResilienceProperties.defaults(), new JsonLogger("imdtravel"), new QuoteCache(600000L, 60000L));
+    }
+
+    @AfterEach
+    void tearDown() {
+        CorrelationContext.clear();
     }
 
     private void stubHappyPath() {
@@ -157,16 +172,42 @@ class BuyTicketServiceTest {
     }
 
     @Test
-    void shouldRecordSaleAndDeclareDegradationWhenFidelityFails() {
+    void shouldRecordSaleEnqueueDirectRetryAndDeclareDegradationWhenFidelityConnectionRefused() {
         stubHappyPath();
-        when(fidelity.bonus(anyString(), anyInt())).thenThrow(new RuntimeException("fidelity down"));
+        CorrelationContext.setCid("cid-conn-refused");
+        when(fidelity.bonus(anyString(), anyInt()))
+                .thenThrow(new ResourceAccessException("refused", new ConnectException("Connection refused")));
 
         BuyTicketResponse r = service.buy(new BuyTicketRequest("IMD100", "2026-12-01", "ana"));
 
         assertEquals("tx-1", r.transactionId());
         assertTrue(r.degraded());
-        assertEquals(List.of("bonus-not-credited"), r.degradations());
+        assertEquals(List.of("bonus-pending"), r.degradations());
         verify(sales).save(any(Sale.class));
+
+        ArgumentCaptor<PendingBonus> captor = ArgumentCaptor.forClass(PendingBonus.class);
+        verify(pendingBonuses).enqueue(captor.capture());
+        assertEquals("cid-conn-refused", captor.getValue().correlationId());
+        assertEquals("tx-1", captor.getValue().transactionId());
+        assertEquals("ana", captor.getValue().user());
+        assertEquals(350, captor.getValue().bonus());
+        assertFalse(captor.getValue().verifyBeforeRetry());
+    }
+
+    @Test
+    void shouldEnqueueWithVerifyBeforeRetryWhenFidelityTimesOut() {
+        stubHappyPath();
+        CorrelationContext.setCid("cid-timeout");
+        when(fidelity.bonus(anyString(), anyInt()))
+                .thenThrow(new ResourceAccessException("timeout", new HttpTimeoutException("read timed out")));
+
+        BuyTicketResponse r = service.buy(new BuyTicketRequest("IMD100", "2026-12-01", "ana"));
+
+        assertTrue(r.degraded());
+        assertEquals(List.of("bonus-pending"), r.degradations());
+        ArgumentCaptor<PendingBonus> captor = ArgumentCaptor.forClass(PendingBonus.class);
+        verify(pendingBonuses).enqueue(captor.capture());
+        assertTrue(captor.getValue().verifyBeforeRetry());
     }
 
     @Test
@@ -179,13 +220,14 @@ class BuyTicketServiceTest {
         verify(airlines, times(1)).sell(anyString(), anyString());
         verify(fidelity, never()).bonus(anyString(), anyInt());
         verify(sales, never()).save(any());
+        verify(pendingBonuses, never()).enqueue(any());
     }
 
     @Test
-    void shouldCompleteSaleWithoutBonusWhenDeadlineExpiresDuringSell() {
+    void shouldCompleteSaleAndEnqueueDirectRetryWhenDeadlineExpiresDuringSell() {
         ResilienceProperties tightDeadline = new ResilienceProperties(1000L, 500L, 2000L, 500L, 200L, 50, 4, 2, 5000L, 1);
         BuyTicketService tightService = new BuyTicketService(
-                airlines, exchange, fidelity, sales, tightDeadline, new JsonLogger("imdtravel"),
+                airlines, exchange, fidelity, sales, pendingBonuses, tightDeadline, new JsonLogger("imdtravel"),
                 new QuoteCache(600000L, 60000L));
         stubHappyPath();
         when(airlines.sell("IMD100", "2026-12-01")).thenAnswer(inv -> {
@@ -195,16 +237,19 @@ class BuyTicketServiceTest {
 
         BuyTicketResponse r = tightService.buy(new BuyTicketRequest("IMD100", "2026-12-01", "ana"));
 
-        assertEquals(List.of("bonus-not-credited"), r.degradations());
+        assertEquals(List.of("bonus-pending"), r.degradations());
         verify(fidelity, never()).bonus(anyString(), anyInt());
         verify(sales).save(any(Sale.class));
+        ArgumentCaptor<PendingBonus> captor = ArgumentCaptor.forClass(PendingBonus.class);
+        verify(pendingBonuses).enqueue(captor.capture());
+        assertFalse(captor.getValue().verifyBeforeRetry());
     }
 
     @Test
     void shouldStopBeforeCallingNextStageWhenDeadlineExceeded() {
         ResilienceProperties tightDeadline = new ResilienceProperties(1000L, 500L, 2000L, 500L, 40L, 50, 4, 2, 5000L, 1);
         BuyTicketService tightService = new BuyTicketService(
-                airlines, exchange, fidelity, sales, tightDeadline, new JsonLogger("imdtravel"),
+                airlines, exchange, fidelity, sales, pendingBonuses, tightDeadline, new JsonLogger("imdtravel"),
                 new QuoteCache(600000L, 60000L));
 
         when(airlines.getFlight("IMD100", "2026-12-01")).thenAnswer(inv -> {

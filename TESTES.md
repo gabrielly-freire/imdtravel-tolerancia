@@ -110,9 +110,10 @@ curl -s -w ' [%{http_code}] %{time_total}s\n' -H 'Content-Type: application/json
      -d '{"flight":"IMD200","day":"2026-12-01","user":"bia"}' localhost:8080/buyTicket
 docker compose start fidelity
 ```
-Esperado: **201** com `"degraded":true` e `"degradations":["bonus-not-credited"]`, o assento
+Esperado: **201** com `"degraded":true` e `"degradations":["bonus-pending"]`, o assento
 de IMD200/2026-12-01 consumido uma vez e uma linha nova em `/sales`. A venda já estava
-confirmada quando o bônus falhou; o crédito não é reenviado nesta versão.
+confirmada quando o bônus falhou; o bônus é persistido no volume (`/data/pending-bonuses.jsonl`)
+e creditado em segundo plano assim que o Fidelity volta.
 
 ---
 
