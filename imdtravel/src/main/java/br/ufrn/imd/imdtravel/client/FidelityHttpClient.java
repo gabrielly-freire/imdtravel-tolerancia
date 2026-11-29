@@ -1,8 +1,5 @@
 package br.ufrn.imd.imdtravel.client;
 
-import java.net.ConnectException;
-import java.net.http.HttpConnectTimeoutException;
-
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
@@ -55,27 +52,15 @@ public class FidelityHttpClient implements FidelityClient {
      * (circuito aberto, prazo expirado antes da chamada, conexão recusada ou erro 4xx).
      */
     public static boolean isDefinitelyNotCredited(Throwable t) {
-        return hasCause(t, CallNotPermittedException.class)
-                || hasCause(t, DeadlineExceededException.class)
-                || neverConnected(t)
-                || hasCause(t, HttpClientErrorException.class);
+        return ClientExceptions.hasCause(t, CallNotPermittedException.class)
+                || ClientExceptions.hasCause(t, DeadlineExceededException.class)
+                || ClientExceptions.neverConnected(t)
+                || ClientExceptions.hasCause(t, HttpClientErrorException.class);
     }
 
     /** Indica quando o Fidelity segue inacessível (circuito aberto ou conexão recusada). */
     public static boolean isFidelityUnavailable(Throwable t) {
-        return hasCause(t, CallNotPermittedException.class) || neverConnected(t);
-    }
-
-    private static boolean neverConnected(Throwable t) {
-        return hasCause(t, ConnectException.class) || hasCause(t, HttpConnectTimeoutException.class);
-    }
-
-    private static boolean hasCause(Throwable t, Class<? extends Throwable> type) {
-        for (Throwable cur = t; cur != null; cur = cur.getCause()) {
-            if (type.isInstance(cur)) {
-                return true;
-            }
-        }
-        return false;
+        return ClientExceptions.hasCause(t, CallNotPermittedException.class)
+                || ClientExceptions.neverConnected(t);
     }
 }

@@ -1,7 +1,5 @@
 package br.ufrn.imd.imdtravel.client;
 
-import java.net.ConnectException;
-import java.net.http.HttpConnectTimeoutException;
 import java.net.http.HttpTimeoutException;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -77,10 +75,10 @@ public class AirlinesHttpClient implements AirlinesClient {
         } catch (HttpClientErrorException e) {
             throw e; // 4xx: o AirlinesHub recusou, não houve venda
         } catch (ResourceAccessException e) {
-            if (neverConnected(e)) {
+            if (ClientExceptions.neverConnected(e)) {
                 throw e; // a requisição nem saiu, não houve venda
             }
-            throw new SaleUnknownException(hasCause(e, HttpTimeoutException.class)
+            throw new SaleUnknownException(ClientExceptions.hasCause(e, HttpTimeoutException.class)
                     ? "timeout" : "conexao-interrompida", e);
         } catch (HttpServerErrorException e) {
             throw new SaleUnknownException("status-" + e.getStatusCode().value(), e);
@@ -94,18 +92,5 @@ public class AirlinesHttpClient implements AirlinesClient {
             throw new SaleUnknownException("resposta-sem-confirmacao", null);
         }
         return body;
-    }
-
-    private static boolean neverConnected(Throwable t) {
-        return hasCause(t, ConnectException.class) || hasCause(t, HttpConnectTimeoutException.class);
-    }
-
-    private static boolean hasCause(Throwable t, Class<? extends Throwable> type) {
-        for (Throwable cur = t; cur != null; cur = cur.getCause()) {
-            if (type.isInstance(cur)) {
-                return true;
-            }
-        }
-        return false;
     }
 }
