@@ -99,17 +99,76 @@ public class JsonLogger {
         writeLine(entry);
     }
 
-    public void logBonusNotCredited(String cid, String transactionId, String user, int bonus, String reason) {
+    public void logBonusPending(
+            String cid, String transactionId, String user, int bonus, boolean verifyBeforeRetry, String reason) {
         Map<String, Object> entry = new LinkedHashMap<>();
         entry.put("ts", Instant.now().toString());
         entry.put("svc", serviceName);
         if (cid != null && !cid.isBlank()) {
             entry.put("cid", cid);
         }
-        entry.put("event", "bonus.nao_creditado");
+        entry.put("event", "bonus.pendente");
         entry.put("transactionId", transactionId);
         entry.put("user", user);
         entry.put("bonus", bonus);
+        entry.put("verificarAntes", verifyBeforeRetry);
+        entry.put("motivo", reason);
+        writeLine(entry);
+    }
+
+    public void logBonusRetried(String cid, String transactionId, String user, int bonus, int attempts, long ms) {
+        Map<String, Object> entry = new LinkedHashMap<>();
+        entry.put("ts", Instant.now().toString());
+        entry.put("svc", serviceName);
+        if (cid != null && !cid.isBlank()) {
+            entry.put("cid", cid);
+        }
+        entry.put("event", "bonus.reenviado");
+        entry.put("ms", ms);
+        entry.put("transactionId", transactionId);
+        entry.put("user", user);
+        entry.put("bonus", bonus);
+        entry.put("tentativas", attempts);
+        writeLine(entry);
+    }
+
+    public void logBonusAlreadyCredited(
+            String cid, String transactionId, String user, int bonus, int attempts, long ms) {
+        Map<String, Object> entry = new LinkedHashMap<>();
+        entry.put("ts", Instant.now().toString());
+        entry.put("svc", serviceName);
+        if (cid != null && !cid.isBlank()) {
+            entry.put("cid", cid);
+        }
+        entry.put("event", "bonus.ja_creditado");
+        entry.put("ms", ms);
+        entry.put("transactionId", transactionId);
+        entry.put("user", user);
+        entry.put("bonus", bonus);
+        entry.put("tentativas", attempts);
+        writeLine(entry);
+    }
+
+    public void logBonusRetryFailed(
+            String cid,
+            String transactionId,
+            String user,
+            int bonus,
+            int attempts,
+            boolean verifyBeforeRetry,
+            String reason) {
+        Map<String, Object> entry = new LinkedHashMap<>();
+        entry.put("ts", Instant.now().toString());
+        entry.put("svc", serviceName);
+        if (cid != null && !cid.isBlank()) {
+            entry.put("cid", cid);
+        }
+        entry.put("event", "bonus.reenvio_falhou");
+        entry.put("transactionId", transactionId);
+        entry.put("user", user);
+        entry.put("bonus", bonus);
+        entry.put("tentativas", attempts);
+        entry.put("verificarAntes", verifyBeforeRetry);
         entry.put("motivo", reason);
         writeLine(entry);
     }

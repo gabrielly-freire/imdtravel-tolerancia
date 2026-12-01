@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 import br.ufrn.imd.imdtravel.client.AirlinesClient;
 import br.ufrn.imd.imdtravel.client.ExchangeClient;
 import br.ufrn.imd.imdtravel.client.FidelityClient;
+import br.ufrn.imd.imdtravel.client.FidelityHttpClient;
 import br.ufrn.imd.imdtravel.config.CorrelationContext;
 import br.ufrn.imd.imdtravel.config.JsonLogger;
 import br.ufrn.imd.imdtravel.config.ResilienceProperties;
@@ -23,14 +24,16 @@ import br.ufrn.imd.imdtravel.exceptions.DeadlineExceededException;
 import br.ufrn.imd.imdtravel.exceptions.InvalidRequestException;
 import br.ufrn.imd.imdtravel.exceptions.NotFoundException;
 import br.ufrn.imd.imdtravel.exceptions.SaleUnknownException;
+import br.ufrn.imd.imdtravel.models.PendingBonus;
 import br.ufrn.imd.imdtravel.models.Sale;
+import br.ufrn.imd.imdtravel.repositories.PendingBonusRepository;
 import br.ufrn.imd.imdtravel.repositories.SalesRepository;
 
 @Service
 public class BuyTicketService {
 
-    /** Valor de {@code degradations}: venda confirmada, mas sem confirmação do crédito do bônus. */
-    static final String BONUS_NOT_CREDITED = "bonus-not-credited";
+    /** Valor de {@code degradations}: venda confirmada e bônus enfileirado para crédito posterior. */
+    static final String BONUS_PENDING = "bonus-pending";
     /** Preço vindo do cache porque o /flight falhou. */
     static final String PRICE_CACHED = "price-cached";
     /** Taxa vinda do cache porque o /convert falhou ou devolveu taxa inválida. */
@@ -40,17 +43,19 @@ public class BuyTicketService {
     private final ExchangeClient exchange;
     private final FidelityClient fidelity;
     private final SalesRepository sales;
+    private final PendingBonusRepository pendingBonuses;
     private final ResilienceProperties resilienceProperties;
     private final JsonLogger logger;
     private final QuoteCache cache;
 
     public BuyTicketService(AirlinesClient airlines, ExchangeClient exchange,
-            FidelityClient fidelity, SalesRepository sales,
+            FidelityClient fidelity, SalesRepository sales, PendingBonusRepository pendingBonuses,
             ResilienceProperties resilienceProperties, JsonLogger logger, QuoteCache cache) {
         this.airlines = airlines;
         this.exchange = exchange;
         this.fidelity = fidelity;
         this.sales = sales;
+        this.pendingBonuses = pendingBonuses;
         this.resilienceProperties = resilienceProperties;
         this.logger = logger;
         this.cache = cache;
@@ -137,9 +142,12 @@ public class BuyTicketService {
             checkDeadline(deadline, "bonus");
             fidelity.bonus(user, bonus);
         } catch (RuntimeException e) {
-            logger.logBonusNotCredited(CorrelationContext.getCid(), transactionId, user, bonus,
+            String cid = CorrelationContext.getCid();
+            boolean verifyBeforeRetry = !FidelityHttpClient.isDefinitelyNotCredited(e);
+            pendingBonuses.enqueue(PendingBonus.create(cid, transactionId, user, bonus, verifyBeforeRetry));
+            logger.logBonusPending(cid, transactionId, user, bonus, verifyBeforeRetry,
                     e.getClass().getSimpleName());
-            degradations.add(BONUS_NOT_CREDITED);
+            degradations.add(BONUS_PENDING);
         }
     }
 

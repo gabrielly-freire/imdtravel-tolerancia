@@ -2,6 +2,8 @@ package br.ufrn.imd.imdtravel.resilience;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
@@ -17,6 +19,7 @@ import br.ufrn.imd.imdtravel.controllers.StatusController;
 import br.ufrn.imd.imdtravel.exceptions.DeadlineExceededException;
 import br.ufrn.imd.imdtravel.exceptions.NotFoundException;
 import br.ufrn.imd.imdtravel.exceptions.SoldOutException;
+import br.ufrn.imd.imdtravel.repositories.PendingBonusRepository;
 import br.ufrn.imd.imdtravel.services.RequestDeadline;
 import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;
@@ -112,11 +115,20 @@ class ResilienceTest {
     void statusControllerReflectsHealthyAndDegradedStates() {
         ResilienceProperties props = ResilienceProperties.defaults();
         CircuitBreakerRegistry registry = new ResilienceConfig().circuitBreakerRegistry(props, new JsonLogger("imdtravel"));
-        StatusController controller = new StatusController(registry, props);
+        PendingBonusRepository pending = mock(PendingBonusRepository.class);
+        when(pending.count()).thenReturn(0);
+        StatusController controller = new StatusController(registry, props, pending);
 
         Map<String, Object> initial = controller.getStatus();
         assertEquals("ok", initial.get("status"));
+        assertEquals(0, initial.get("pendingBonuses"));
 
+        when(pending.count()).thenReturn(2);
+        Map<String, Object> withPending = controller.getStatus();
+        assertEquals("degraded", withPending.get("status"));
+        assertEquals(2, withPending.get("pendingBonuses"));
+
+        when(pending.count()).thenReturn(0);
         CircuitBreaker convertCb = registry.circuitBreaker("convert");
         convertCb.transitionToOpenState();
 
