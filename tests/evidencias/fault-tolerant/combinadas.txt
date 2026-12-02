@@ -1,0 +1,63 @@
+== Ligando as quatro falhas (p=0.3). Usuário: combinada-1796179708, voo IMD100 em 2026-12-02
+ Container imdtravel-tolerancia-fidelity-1 Recreate 
+ Container imdtravel-tolerancia-airlineshub-1 Recreate 
+ Container imdtravel-tolerancia-exchange-1 Recreate 
+ Container imdtravel-tolerancia-fidelity-1 Recreated 
+ Container imdtravel-tolerancia-airlineshub-1 Recreated 
+ Container imdtravel-tolerancia-exchange-1 Recreated 
+ Container imdtravel-tolerancia-airlineshub-1 Starting 
+ Container imdtravel-tolerancia-exchange-1 Starting 
+ Container imdtravel-tolerancia-fidelity-1 Starting 
+ Container imdtravel-tolerancia-airlineshub-1 Started 
+ Container imdtravel-tolerancia-exchange-1 Started 
+ Container imdtravel-tolerancia-fidelity-1 Started 
+ Container imdtravel-tolerancia-airlineshub-1 Waiting 
+ Container imdtravel-tolerancia-exchange-1 Waiting 
+ Container imdtravel-tolerancia-fidelity-1 Waiting 
+ Container imdtravel-tolerancia-airlineshub-1 Healthy 
+ Container imdtravel-tolerancia-exchange-1 Healthy 
+ Container imdtravel-tolerancia-fidelity-1 Healthy 
+ Container imdtravel-tolerancia-imdtravel-1 Restarting 
+ Container imdtravel-tolerancia-imdtravel-1 Started 
+ Container imdtravel-tolerancia-imdtravel-1 Running 
+ Container imdtravel-tolerancia-imdtravel-1 Waiting 
+ Container imdtravel-tolerancia-imdtravel-1 Healthy 
+== 15 compras, uma por segundo (estoque inicial: 20, recém-recriado)
+{"error":"service-unavailable"} status=503 tempo=0.295377s
+
+{"status":"unknown","error":"sale-unknown"} status=504 tempo=1.638969s
+
+{"status":"unknown","error":"sale-unknown"} status=504 tempo=1.626957s
+
+{"transactionId":"6c65ddc1-da88-4b5a-9a02-ec24efffffd8","flight":"IMD100","day":"2026-12-02","user":"combinada-1796179708","valueUSD":362.75,"valueBRL":1998.57,"rate":5.5095,"rateAsOf":"2026-12-02T02:48:44.440531644Z","bonus":362,"degraded":false,"degradations":[]} status=201 tempo=0.788598s
+
+{"error":"service-unavailable"} status=503 tempo=1.442467s
+
+{"error":"service-unavailable"} status=503 tempo=0.364672s
+
+{"status":"unknown","error":"sale-unknown"} status=504 tempo=3.048976s
+
+{"error":"service-unavailable"} status=503 tempo=1.436067s
+
+{"error":"service-unavailable"} status=503 tempo=0.016196s
+
+{"transactionId":"d26a0ab0-1314-43a9-9635-b90012973d39","flight":"IMD100","day":"2026-12-02","user":"combinada-1796179708","valueUSD":362.75,"valueBRL":1995.60,"rate":5.5013,"rateAsOf":"2026-12-02T02:49:04.435758145Z","bonus":362,"degraded":true,"degradations":["price-cached"]} status=201 tempo=0.436860s
+
+{"transactionId":"2a3919bd-c390-4ccf-a7be-25fa730e43bd","flight":"IMD100","day":"2026-12-02","user":"combinada-1796179708","valueUSD":362.75,"valueBRL":1995.60,"rate":5.5013,"rateAsOf":"2026-12-02T02:49:04.435758145Z","bonus":362,"degraded":true,"degradations":["price-cached","bonus-pending"]} status=201 tempo=0.492312s
+
+{"transactionId":"1d536c57-6ac5-4e60-9fed-b4c1ca74383c","flight":"IMD100","day":"2026-12-02","user":"combinada-1796179708","valueUSD":362.75,"valueBRL":1995.60,"rate":5.5013,"rateAsOf":"2026-12-02T02:49:04.435758145Z","bonus":362,"degraded":true,"degradations":["bonus-pending"]} status=201 tempo=0.931481s
+
+{"transactionId":"bae9f400-c12d-4f12-a936-04ba9f02c593","flight":"IMD100","day":"2026-12-02","user":"combinada-1796179708","valueUSD":362.75,"valueBRL":1995.60,"rate":5.5013,"rateAsOf":"2026-12-02T02:49:04.435758145Z","bonus":362,"degraded":true,"degradations":["rate-cached","bonus-pending"]} status=201 tempo=0.790170s
+
+{"transactionId":"2f2fd6d9-c269-4035-af6a-7f38cd4f3291","flight":"IMD100","day":"2026-12-02","user":"combinada-1796179708","valueUSD":362.75,"valueBRL":1992.44,"rate":5.4926,"rateAsOf":"2026-12-02T02:49:14.435858229Z","bonus":362,"degraded":true,"degradations":["price-cached","bonus-pending"]} status=201 tempo=1.848362s
+
+{"status":"unknown","error":"sale-unknown"} status=504 tempo=1.656147s
+
+== Aguardando 70 s para o reenvio dos bônus pendentes
+== Conferência (consultas feitas depois das 15 compras)
+   201: 6   504 unknown: 4   504 gateway-timeout: 0   503: 5   outros: 0
+   assentos consumidos em IMD100 2026-12-02: 10  (estoque 20 → 10); esperado: 10 (6 confirmadas + 4 desconhecidas)
+   vendas em /sales do usuário combinada-1796179708: 6  (esperado: 6)
+   créditos no Fidelity: 6  (esperado: 6)
+== GET /status
+{"status":"ok","pendingBonuses":0,"circuits":{"flight":{"state":"CLOSED","failureRate":33.333332,"bufferedCalls":3,"failedCalls":1},"convert":{"state":"CLOSED","failureRate":16.666666,"bufferedCalls":6,"failedCalls":1},"sell":{"state":"CLOSED","failureRate":20.0,"bufferedCalls":5,"failedCalls":1},"bonus":{"state":"CLOSED","failureRate":0.0,"bufferedCalls":4,"failedCalls":0}},"config":{"timeoutFlightMs":1400,"timeoutConvertMs":700,"timeoutSellMs":1600,"timeoutBonusMs":1100,"deadlineTotalMs":4500,"cbFailureRateThreshold":50,"cbSlidingWindowSize":6,"cbMinimumNumberOfCalls":3,"cbWaitDurationOpenMs":5000,"cbHalfOpenPermittedCalls":1,"bonusRetryIntervalMs":2000}}
