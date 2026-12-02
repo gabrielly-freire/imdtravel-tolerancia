@@ -1,0 +1,75 @@
+
+[1m== Cenário: crash[0m
+   falha no endpoint de BONUS, serviço fidelity: FAULT_BONUS_P=1 FAULT_BONUS_TTL_SEC=10
+   5 compras de IMD200 em 2026-12-05 para o usuário cen1796179978, uma a cada 1 s
+
+[1m== Preparando: recriando AirlinesHub, Exchange e Fidelity (falha ligada em fidelity)[0m
+   pronto: estoque reiniciado, falha ligada em fidelity, IMDTravel reiniciado
+
+[1m== Compras[0m
+   nº   t(s)   status duração   resultado
+   1    +0     201    1.312661s valueBRL=2574.74  rate=5.4840
+   2    +2     201    0.755431s valueBRL=2574.74  rate=5.4840
+   3    +3     201    0.650791s valueBRL=2574.74  rate=5.4840
+   4    +4     201    0.922150s valueBRL=2574.74  rate=5.4840
+   5    +5     201    0.563159s valueBRL=2574.74  rate=5.4840
+
+[1m== Balanço[0m
+   esperando o Fidelity voltar para contar os bônus...
+   compras respondidas com 201                  5 de 5
+   compras respondidas com 500                  0
+   assentos consumidos no AirlinesHub           5  (estoque 20 → 15)
+   vendas registradas no IMDTravel (/sales)     5
+   bônus creditados no Fidelity                 ?
+
+   ✓ estoque, vendas e bônus batem
+
+[1m== Caminho da compra cen1796179978-1 pelos logs (X-Correlation-Id)[0m
+   02:53:18.047  imdtravel  requisicao.recebida  ms=0  /buyTicket
+   02:53:18.220  airlineshub  requisicao.recebida  /flight?flight=IMD200&day=2026-12-05
+   02:53:18.299  airlineshub  resposta.enviada  ms=81  /flight?flight=IMD200&day=2026-12-05  status=200
+   02:53:18.360  exchange  requisicao.recebida  /convert
+   02:53:18.411  exchange  resposta.enviada  ms=52  /convert  status=200
+   02:53:18.437  airlineshub  requisicao.recebida  /sell
+   02:53:19.218  airlineshub  resposta.enviada  ms=780  /sell  status=201
+   02:53:19.269  fidelity  requisicao.recebida  /bonus
+   02:53:19.272  fidelity  falha.disparada  tipo=crash
+   02:53:19.274  fidelity  falha.aplicada  ms=0  tipo=crash
+   02:53:19.282  fidelity  resposta.omitida  ms=12  /bonus  statusOmitido=200
+   02:53:19.301  imdtravel  bonus.pendente
+   02:53:19.349  imdtravel  resposta.enviada  ms=1302  /buyTicket  status=201
+   02:53:20.090  imdtravel  cb.transicao
+   02:53:20.116  imdtravel  bonus.reenvio_falhou
+   02:53:22.120  imdtravel  cb.rejeitada
+   02:53:22.125  imdtravel  bonus.reenvio_falhou
+   02:53:24.129  imdtravel  cb.rejeitada
+   02:53:24.138  imdtravel  bonus.reenvio_falhou
+   02:53:26.146  imdtravel  cb.transicao
+   02:53:26.172  imdtravel  bonus.reenvio_falhou
+   02:53:28.177  imdtravel  cb.rejeitada
+   02:53:28.202  imdtravel  bonus.reenvio_falhou
+   02:53:30.201  imdtravel  cb.rejeitada
+   02:53:30.225  imdtravel  bonus.reenvio_falhou
+   02:53:32.234  fidelity  requisicao.recebida  /points?user=cen1796179978
+   02:53:32.298  fidelity  resposta.enviada  ms=64  /points?user=cen1796179978  status=200
+   02:53:32.312  imdtravel  cb.transicao
+   02:53:32.318  fidelity  requisicao.recebida  /bonus
+   02:53:32.319  fidelity  falha.janela.fechada  tipo=crash
+   02:53:32.320  fidelity  falha.aplicada  ms=0  tipo=crash
+   02:53:32.320  fidelity  falha.disparada  tipo=crash
+   02:53:32.320  fidelity  resposta.omitida  ms=1  /bonus  statusOmitido=200
+   02:53:32.329  imdtravel  bonus.reenvio_falhou
+
+[1m== Eventos da falha em fidelity (todas as compras)[0m
+   02:53:19.272  cen1796179978-1  falha.disparada  fimJanela=02:53:29.271
+   02:53:19.274  cen1796179978-1  falha.aplicada  ms=0  disparou=true  fimJanela=02:53:29.271
+   02:53:19.282  cen1796179978-1  resposta.omitida  ms=12
+   02:53:19.299  -  falha.crash.inicio  fimJanela=02:53:29.271
+   02:53:29.286  -  falha.crash.fim  ms=10011
+   02:53:32.319  cen1796179978-1  falha.janela.fechada  fimJanela=02:53:29.271
+   02:53:32.320  cen1796179978-1  falha.aplicada  ms=0  disparou=true  fimJanela=02:53:42.319
+   02:53:32.320  cen1796179978-1  falha.disparada  fimJanela=02:53:42.319
+   02:53:32.320  cen1796179978-1  resposta.omitida  ms=1
+   02:53:32.325  -  falha.crash.inicio  fimJanela=02:53:42.319
+
+   falha desligada: fidelity recriado com os valores padrão (e IMDTravel reiniciado)

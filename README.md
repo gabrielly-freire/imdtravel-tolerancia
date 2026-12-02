@@ -66,6 +66,7 @@ Todos os parâmetros possuem valor padrão declarado no [`docker-compose.yml`](d
 | `RATE_CACHE_MAX_AGE_MS` | `60000` | **Idade máxima da taxa guardada**, contada do recebimento. A taxa caminha devagar (até `0,3%` a cada `10 s`), então `60 s` limitam o desvio a cerca de `1,8%` e atravessam janelas de falha curtas. |
 | `PRICE_CACHE_MAX_AGE_MS` | `600000` | **Idade máxima do preço guardado** por (voo, dia), contada do recebimento. O preço de um par é determinístico no contrato; os `10 min` são um limite de prudência. |
 | `BONUS_RETRY_INTERVAL_MS` | `2000` | Intervalo de espera (`fixedDelay`) entre rodadas do worker que drena os bônus pendentes após a recuperação do `Fidelity`, garantindo entrega ágil sem sobrecarregar o serviço. |
+| `BONUS_RETRY_ENABLED` | `true` | Liga o reenvio em segundo plano dos bônus pendentes, necessário para a **P5**. Com `false` (usado para observar a fila), o bônus continua gravado no volume, mas não é creditado. |
 
 ### Resposta da compra (`POST /buyTicket`)
 
@@ -91,19 +92,21 @@ HTTP 504
 
 O log registra o evento `venda.desconhecida` (com `cid`, `flight`, `day`, `user` e `motivo`) para a conferência posterior. O cliente não deve repetir a compra às cegas: o assento pode já ter sido vendido. Falhas em que se sabe que não houve venda (conexão recusada, circuito aberto, prazo esgotado antes do `/sell`, `409`) continuam com as respostas de erro comuns.
 
-> **Endpoint `GET /status` (esquema provisório):** retorna `"status": "ok" | "degraded"`, o estado atual e métricas de cada um dos 4 circuit breakers (`flight`, `convert`, `sell`, `bonus`) e a configuração ativa. (Validar com professor)
+**`GET /status`** devolve `status` (`ok`, ou `degraded` quando há circuito não fechado ou bônus pendente), `pendingBonuses`, o estado e as métricas dos 4 circuit breakers em `circuits` (`flight`, `convert`, `sell`, `bonus`) e os parâmetros ativos em `config`.
 
 ### Tabela de Rastreabilidade (Parte 2)
 
+Os nomes em itálico são os padrões do catálogo de HANMER, *Patterns for Fault Tolerant Software* (2007), capítulos 5 a 7.
+
 | Falha tolerada | Estratégia adotada (padrão do catálogo) | Onde está no código | Teste que demonstra |
 |---|---|---|---|
-| **P1** (Prazo total `<= 5000 ms`, inclusive com container pausado) | **Timeout por chamada** (`connectTimeout` + `readTimeout` em HTTP/1.1 por endpoint) + **Prazo interno global (`RequestDeadline`)** antes de cada etapa | [`RestClientConfig.java`](imdtravel/src/main/java/br/ufrn/imd/imdtravel/config/RestClientConfig.java), [`ResilienceProperties.java`](imdtravel/src/main/java/br/ufrn/imd/imdtravel/config/ResilienceProperties.java), [`RequestDeadline.java`](imdtravel/src/main/java/br/ufrn/imd/imdtravel/services/RequestDeadline.java), [`BuyTicketService.java`](imdtravel/src/main/java/br/ufrn/imd/imdtravel/services/BuyTicketService.java) | `BuyTicketServiceTest#shouldStopBeforeCallingNextStageWhenDeadlineExceeded`, `ResilienceTest#requestDeadlineTracksElapsedAndThrowsWhenExpired`, `docker compose pause airlineshub` (`~1.4s` → `504`) |
-| **P2** (Nenhum valor inválido, sob Resposta) | **Validação da resposta** (faixa e formato da taxa) antes de qualquer cálculo; só taxa válida entra no cache | [`ExchangeHttpClient.java`](imdtravel/src/main/java/br/ufrn/imd/imdtravel/client/ExchangeHttpClient.java) | `ExchangeHttpClientTest`, `./cenario.sh resposta` |
-| **P3** (No máximo um assento por compra, sob Omissão) | **Sem repetição do `POST /sell`** (não há chave de idempotência no AirlinesHub) | [`AirlinesHttpClient.java`](imdtravel/src/main/java/br/ufrn/imd/imdtravel/client/AirlinesHttpClient.java) | `AirlinesHttpClientSellTest#shouldReportUnknownWithoutRetryingWhenSellTimesOut`, `#shouldReportUnknownWithoutRetryingWhenConnectionClosesWithoutResponse` |
-| **P4** (Resposta honesta) | `201` só com venda confirmada; `504` `unknown` quando não se sabe; `degraded`/`degradations` quando a compra conclui degradada | [`AirlinesHttpClient.java`](imdtravel/src/main/java/br/ufrn/imd/imdtravel/client/AirlinesHttpClient.java), [`ApiExceptionHandler.java`](imdtravel/src/main/java/br/ufrn/imd/imdtravel/config/ApiExceptionHandler.java), [`BuyTicketService.java`](imdtravel/src/main/java/br/ufrn/imd/imdtravel/services/BuyTicketService.java) | `AirlinesHttpClientSellTest`, `BuyTicketServiceTest#shouldSellOnceAndRecordNothingWhenSaleResultIsUnknown`, `#shouldRecordSaleEnqueueDirectRetryAndDeclareDegradationWhenFidelityConnectionRefused`, `./cenario.sh omissao` |
-| **P5** (O Fidelity não é essencial; bônus creditado exatamente uma vez) | **Degradação graciosa + Fila persistente em volume + Reconciliação (`GET /points`)** em segundo plano mantendo o `X-Correlation-Id` original | [`PendingBonus.java`](imdtravel/src/main/java/br/ufrn/imd/imdtravel/models/PendingBonus.java), [`FilePendingBonusRepository.java`](imdtravel/src/main/java/br/ufrn/imd/imdtravel/repositories/FilePendingBonusRepository.java), [`FidelityHttpClient.java`](imdtravel/src/main/java/br/ufrn/imd/imdtravel/client/FidelityHttpClient.java), [`BuyTicketService.java`](imdtravel/src/main/java/br/ufrn/imd/imdtravel/services/BuyTicketService.java), [`BonusRetryWorker.java`](imdtravel/src/main/java/br/ufrn/imd/imdtravel/services/BonusRetryWorker.java) | `FilePendingBonusRepositoryTest`, `FidelityHttpClientTest`, `BonusRetryWorkerTest`, `BuyTicketServiceTest#shouldEnqueueWithVerifyBeforeRetryWhenFidelityTimesOut`, `./testes.sh --com-falhas`, `./cenario.sh crash` |
-| **P6** (Compra possível sob Tempo e Resposta) | **Último valor bom com idade máxima** (preço por voo e dia; taxa) quando a chamada falha, declarando `price-cached` / `rate-cached` | [`QuoteCache.java`](imdtravel/src/main/java/br/ufrn/imd/imdtravel/services/QuoteCache.java), [`BuyTicketService.java`](imdtravel/src/main/java/br/ufrn/imd/imdtravel/services/BuyTicketService.java) | `QuoteCacheTest`, `BuyTicketServiceTest#shouldUseCachedPriceAndRateWhenBothDependenciesFail`, `#shouldFailBeforeSellingWhenThereIsNoCachedData` |
-| **P7** (Falha rápida sob falha persistente, proteção contra sobrecarga e volta automática) | **Circuit Breaker isolado por endpoint** (`Resilience4j`, `COUNT_BASED`, ignora `404`/`409`) + **`GET /status`** + logs `cb.transicao` / `cb.rejeitada` | [`ResilienceConfig.java`](imdtravel/src/main/java/br/ufrn/imd/imdtravel/config/ResilienceConfig.java), [`AirlinesHttpClient.java`](imdtravel/src/main/java/br/ufrn/imd/imdtravel/client/AirlinesHttpClient.java), [`ExchangeHttpClient.java`](imdtravel/src/main/java/br/ufrn/imd/imdtravel/client/ExchangeHttpClient.java), [`FidelityHttpClient.java`](imdtravel/src/main/java/br/ufrn/imd/imdtravel/client/FidelityHttpClient.java), [`StatusController.java`](imdtravel/src/main/java/br/ufrn/imd/imdtravel/controllers/StatusController.java), [`ApiExceptionHandler.java`](imdtravel/src/main/java/br/ufrn/imd/imdtravel/config/ApiExceptionHandler.java) | `ResilienceTest#circuitBreakerOpensAtThresholdRejectsFastAndRecoversAutomatically`, `ResilienceTest#businessExceptionsDoNotOpenCircuitBreaker`, `./cenario.sh tempo 1 8 6` (`503` em `~11–14 ms` após abrir e volta automática em `6 s`) |
+| **P1** (Prazo total `<= 5000 ms`, inclusive com container pausado) | *Realistic Threshold*: **Timeout por chamada** (`connectTimeout` + `readTimeout` em HTTP/1.1 por endpoint) + **Prazo interno global (`RequestDeadline`)** antes de cada etapa | [`RestClientConfig.java`](imdtravel/src/main/java/br/ufrn/imd/imdtravel/config/RestClientConfig.java), [`ResilienceProperties.java`](imdtravel/src/main/java/br/ufrn/imd/imdtravel/config/ResilienceProperties.java), [`RequestDeadline.java`](imdtravel/src/main/java/br/ufrn/imd/imdtravel/services/RequestDeadline.java), [`BuyTicketService.java`](imdtravel/src/main/java/br/ufrn/imd/imdtravel/services/BuyTicketService.java) | `BuyTicketServiceTest#shouldStopBeforeCallingNextStageWhenDeadlineExceeded`, `ResilienceTest#requestDeadlineTracksElapsedAndThrowsWhenExpired`, `docker compose pause airlineshub` (`~1.4s` → `504`). Evidência: [container-pausado](tests/evidencias/fault-tolerant/container-pausado.txt), [combinadas](tests/evidencias/fault-tolerant/combinadas.txt) |
+| **P2** (Nenhum valor inválido, sob Resposta) | *Complete Parameter Checking*: **Validação da resposta** (faixa e formato da taxa) antes de qualquer cálculo; só taxa válida entra no cache | [`ExchangeHttpClient.java`](imdtravel/src/main/java/br/ufrn/imd/imdtravel/client/ExchangeHttpClient.java) | `ExchangeHttpClientTest`, `./cenario.sh resposta`. Evidência: [resposta](tests/evidencias/fault-tolerant/resposta.txt), [combinadas](tests/evidencias/fault-tolerant/combinadas.txt) |
+| **P3** (No máximo um assento por compra, sob Omissão) | *Limit Retries*: **Sem repetição do `POST /sell`** (não há chave de idempotência no AirlinesHub) | [`AirlinesHttpClient.java`](imdtravel/src/main/java/br/ufrn/imd/imdtravel/client/AirlinesHttpClient.java) | `AirlinesHttpClientSellTest#shouldReportUnknownWithoutRetryingWhenSellTimesOut`, `#shouldReportUnknownWithoutRetryingWhenConnectionClosesWithoutResponse`. Evidência: [omissao](tests/evidencias/fault-tolerant/omissao.txt), [combinadas](tests/evidencias/fault-tolerant/combinadas.txt) |
+| **P4** (Resposta honesta) | *Marked Data*: `201` só com venda confirmada; `504` `unknown` quando não se sabe; `degraded`/`degradations` quando a compra conclui degradada | [`AirlinesHttpClient.java`](imdtravel/src/main/java/br/ufrn/imd/imdtravel/client/AirlinesHttpClient.java), [`ApiExceptionHandler.java`](imdtravel/src/main/java/br/ufrn/imd/imdtravel/config/ApiExceptionHandler.java), [`BuyTicketService.java`](imdtravel/src/main/java/br/ufrn/imd/imdtravel/services/BuyTicketService.java) | `AirlinesHttpClientSellTest`, `BuyTicketServiceTest#shouldSellOnceAndRecordNothingWhenSaleResultIsUnknown`, `#shouldRecordSaleEnqueueDirectRetryAndDeclareDegradationWhenFidelityConnectionRefused`, `./cenario.sh omissao`. Evidência: [omissao](tests/evidencias/fault-tolerant/omissao.txt), [combinadas](tests/evidencias/fault-tolerant/combinadas.txt) |
+| **P5** (O Fidelity não é essencial; bônus creditado exatamente uma vez) | *Deferrable Work* e *Queue for Resources*: **Degradação graciosa + Fila persistente em volume + Reconciliação (`GET /points`)** em segundo plano mantendo o `X-Correlation-Id` original | [`PendingBonus.java`](imdtravel/src/main/java/br/ufrn/imd/imdtravel/models/PendingBonus.java), [`FilePendingBonusRepository.java`](imdtravel/src/main/java/br/ufrn/imd/imdtravel/repositories/FilePendingBonusRepository.java), [`FidelityHttpClient.java`](imdtravel/src/main/java/br/ufrn/imd/imdtravel/client/FidelityHttpClient.java), [`BuyTicketService.java`](imdtravel/src/main/java/br/ufrn/imd/imdtravel/services/BuyTicketService.java), [`BonusRetryWorker.java`](imdtravel/src/main/java/br/ufrn/imd/imdtravel/services/BonusRetryWorker.java) | `FilePendingBonusRepositoryTest`, `FidelityHttpClientTest`, `BonusRetryWorkerTest`, `BuyTicketServiceTest#shouldEnqueueWithVerifyBeforeRetryWhenFidelityTimesOut`, `./testes.sh --com-falhas`, `./cenario.sh crash`. Evidência: [crash](tests/evidencias/fault-tolerant/crash.txt), [combinadas](tests/evidencias/fault-tolerant/combinadas.txt) |
+| **P6** (Compra possível sob Tempo e Resposta) | *Riding Over Transients*: **Último valor bom com idade máxima** (preço por voo e dia; taxa) quando a chamada falha, declarando `price-cached` / `rate-cached` | [`QuoteCache.java`](imdtravel/src/main/java/br/ufrn/imd/imdtravel/services/QuoteCache.java), [`BuyTicketService.java`](imdtravel/src/main/java/br/ufrn/imd/imdtravel/services/BuyTicketService.java) | `QuoteCacheTest`, `BuyTicketServiceTest#shouldUseCachedPriceAndRateWhenBothDependenciesFail`, `#shouldFailBeforeSellingWhenThereIsNoCachedData`. Evidência: [combinadas](tests/evidencias/fault-tolerant/combinadas.txt) |
+| **P7** (Falha rápida sob falha persistente, proteção contra sobrecarga e volta automática) | *Leaky Bucket Counter* e *Shed Load*: **Circuit Breaker isolado por endpoint** (`Resilience4j`, `COUNT_BASED`, ignora `404`/`409`) + **`GET /status`** + logs `cb.transicao` / `cb.rejeitada` | [`ResilienceConfig.java`](imdtravel/src/main/java/br/ufrn/imd/imdtravel/config/ResilienceConfig.java), [`AirlinesHttpClient.java`](imdtravel/src/main/java/br/ufrn/imd/imdtravel/client/AirlinesHttpClient.java), [`ExchangeHttpClient.java`](imdtravel/src/main/java/br/ufrn/imd/imdtravel/client/ExchangeHttpClient.java), [`FidelityHttpClient.java`](imdtravel/src/main/java/br/ufrn/imd/imdtravel/client/FidelityHttpClient.java), [`StatusController.java`](imdtravel/src/main/java/br/ufrn/imd/imdtravel/controllers/StatusController.java), [`ApiExceptionHandler.java`](imdtravel/src/main/java/br/ufrn/imd/imdtravel/config/ApiExceptionHandler.java) | `ResilienceTest#circuitBreakerOpensAtThresholdRejectsFastAndRecoversAutomatically`, `ResilienceTest#businessExceptionsDoNotOpenCircuitBreaker`, `./cenario.sh omissao` (a 5ª compra respondeu `503` em `~46 ms` com o circuito aberto, sem consumir assento). Evidência: [omissao](tests/evidencias/fault-tolerant/omissao.txt), [combinadas](tests/evidencias/fault-tolerant/combinadas.txt) |
 
 ---
 
@@ -143,19 +146,60 @@ curl http://localhost:8080/health
 
 ## Como testar
 
-Para rodar a verificação funcional completa automatizada (incluindo concorrência e dependência fora do ar):
+Requisitos: `docker compose`, `bash`, `curl` e `jq`. No Windows, use o Git Bash ou o WSL. Suba o sistema antes (`docker compose up -d --build --wait`).
 
-```bash
-./testes.sh --reiniciar --com-falhas
-```
-
-Para rodar os testes unitários do serviço:
+### Testes unitários
 ```bash
 cd imdtravel
 ./mvnw test
 ```
 
-Para mais detalhes sobre testes manuais com `curl` e comandos de observabilidade, consulte o [TESTES.md](TESTES.md).
+### Verificação funcional
+Inclui concorrência e o Fidelity parado. **Apaga o volume de vendas.**
+```bash
+./testes.sh --reiniciar --com-falhas
+```
+O `testes.sh` é o roteiro da disciplina com a seção do Fidelity parado adaptada à Parte 2: em vez de `500`, espera `201` com `bonus-pending` e o crédito posterior do bônus (**P5**).
+
+### Cenários de falha
+Os mesmos medidos na `BASELINE` (veja [TESTES-FALHAS.md](TESTES-FALHAS.md)):
+```bash
+./cenario.sh normal      # linha de comparação
+./cenario.sh tempo       # P1
+./cenario.sh resposta    # P2
+./cenario.sh omissao     # P3 e P4
+./cenario.sh crash       # P5
+```
+
+### Container pausado e falha persistente (P1 e P7)
+```bash
+docker compose restart imdtravel && docker compose up -d --wait
+docker compose pause airlineshub
+for i in $(seq 8); do
+  curl -s -m 15 -w ' status=%{http_code} tempo=%{time_total}s\n' -X POST localhost:8080/buyTicket \
+    -H 'Content-Type: application/json' -d '{"flight":"IMD300","day":"2026-12-03","user":"persistente"}'
+done
+curl -s localhost:8080/status
+docker compose unpause airlineshub
+```
+Todas respondem em menos de 5 s; a partir da 4ª, `503` imediato. Cerca de 10 s depois do `unpause`, a mesma compra volta a dar `201`.
+
+### Falhas combinadas (P1 a P6)
+```bash
+FAULT_FLIGHT_P=0.3 FAULT_FLIGHT_TTL_SEC=3 FAULT_SELL_P=0.3 FAULT_SELL_TTL_SEC=5 \
+FAULT_CONVERT_P=0.3 FAULT_BONUS_P=0.3 FAULT_BONUS_TTL_SEC=5 \
+  docker compose up -d --force-recreate --wait airlineshub exchange fidelity
+docker compose restart imdtravel && docker compose up -d --no-deps --wait imdtravel
+for i in $(seq 15); do
+  curl -s -m 15 -w ' status=%{http_code} tempo=%{time_total}s\n' -X POST localhost:8080/buyTicket \
+    -H 'Content-Type: application/json' -d '{"flight":"IMD100","day":"2026-12-02","user":"combinada"}'
+  sleep 1
+done
+# desligar as falhas
+docker compose up -d --force-recreate --wait airlineshub exchange fidelity && docker compose restart imdtravel
+```
+
+Testes manuais com `curl` e comandos de observabilidade estão em [TESTES.md](TESTES.md).
 
 ---
 
@@ -180,7 +224,10 @@ Configurações e taxas de câmbio são injetadas via variáveis de ambiente no 
 | [Especificação da Parte 1](docs/parte1-especificacao.md) | Requisitos formais da disciplina (fonte da verdade). |
 | [Como executar](EXECUCAO.md) | Guia detalhado de ambiente, Docker e execução. |
 | [Como testar](TESTES.md) | Procedimentos de testes manuais, scripts e validação de logs. |
-| [Evidências de Testes](tests/evidencias/EVIDENCIAS.md) | Relatório com saídas e prints das execuções de teste e falhas injetadas. |
+| [Especificação da Parte 2](docs/parte2-especificacao.md) | Propriedades P1 a P7 e forma de entrega. |
+| [Evidências da Parte 1](tests/evidencias/EVIDENCIAS.md) | Saídas e prints dos testes da `BASELINE` sem falhas injetadas. |
+| [Evidências da BASELINE sob falha](tests/evidencias/baseline/RESUMO.md) | Medições antes da tolerância a falhas. |
+| [Evidências da FAULT-TOLERANT](tests/evidencias/fault-tolerant/RESUMO.md) | Os mesmos cenários na versão tolerante, comparados. |
 
 ---
 

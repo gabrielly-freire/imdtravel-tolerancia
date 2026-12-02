@@ -1,0 +1,25 @@
+ Container imdtravel-tolerancia-imdtravel-1 Restarting 
+ Container imdtravel-tolerancia-imdtravel-1 Started 
+ Container imdtravel-tolerancia-airlineshub-1 Running 
+ Container imdtravel-tolerancia-exchange-1 Running 
+ Container imdtravel-tolerancia-fidelity-1 Running 
+ Container imdtravel-tolerancia-imdtravel-1 Running 
+ Container imdtravel-tolerancia-exchange-1 Waiting 
+ Container imdtravel-tolerancia-fidelity-1 Waiting 
+ Container imdtravel-tolerancia-airlineshub-1 Waiting 
+ Container imdtravel-tolerancia-exchange-1 Healthy 
+ Container imdtravel-tolerancia-fidelity-1 Healthy 
+ Container imdtravel-tolerancia-airlineshub-1 Healthy 
+ Container imdtravel-tolerancia-airlineshub-1 Waiting 
+ Container imdtravel-tolerancia-exchange-1 Waiting 
+ Container imdtravel-tolerancia-fidelity-1 Waiting 
+ Container imdtravel-tolerancia-imdtravel-1 Waiting 
+ Container imdtravel-tolerancia-fidelity-1 Healthy 
+ Container imdtravel-tolerancia-exchange-1 Healthy 
+ Container imdtravel-tolerancia-airlineshub-1 Healthy 
+ Container imdtravel-tolerancia-imdtravel-1 Healthy 
+== AirlinesHub pausado: uma compra
+ Container imdtravel-tolerancia-airlineshub-1 Paused 
+{"error":"gateway-timeout"}
+status=504 tempo=1.568271s
+ Container imdtravel-tolerancia-airlineshub-1 Unpaused 
