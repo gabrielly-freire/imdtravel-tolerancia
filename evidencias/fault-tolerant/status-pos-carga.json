@@ -1,0 +1,43 @@
+{
+  "status": "degraded",
+  "pendingBonuses": 0,
+  "circuits": {
+    "flight": {
+      "state": "OPEN",
+      "failureRate": 66.666664,
+      "bufferedCalls": 6,
+      "failedCalls": 4
+    },
+    "convert": {
+      "state": "OPEN",
+      "failureRate": 100.0,
+      "bufferedCalls": 3,
+      "failedCalls": 3
+    },
+    "sell": {
+      "state": "OPEN",
+      "failureRate": 100.0,
+      "bufferedCalls": 6,
+      "failedCalls": 6
+    },
+    "bonus": {
+      "state": "CLOSED",
+      "failureRate": 0.0,
+      "bufferedCalls": 5,
+      "failedCalls": 0
+    }
+  },
+  "config": {
+    "timeoutFlightMs": 1400,
+    "timeoutConvertMs": 700,
+    "timeoutSellMs": 1600,
+    "timeoutBonusMs": 1100,
+    "deadlineTotalMs": 4500,
+    "cbFailureRateThreshold": 50,
+    "cbSlidingWindowSize": 6,
+    "cbMinimumNumberOfCalls": 3,
+    "cbWaitDurationOpenMs": 5000,
+    "cbHalfOpenPermittedCalls": 1,
+    "bonusRetryIntervalMs": 2000
+  }
+}

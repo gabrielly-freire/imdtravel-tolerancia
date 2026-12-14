@@ -110,6 +110,72 @@ Os nomes em itálico são os padrões do catálogo de HANMER, *Patterns for Faul
 
 ---
 
+## Parte 3: Explicação e Demonstração da Tolerância a Falhas
+
+Esta etapa documenta os mecanismos de tolerância a falhas implementados na Parte 2 e demonstra, por meio de execução comparativa com **todas as quatro falhas ligadas simultaneamente**, o comportamento das tags **`BASELINE`** e **`FAULT-TOLERANT`** sob o mesmo procedimento e os mesmos parâmetros.
+
+### Entregáveis
+
+- **Relatório (PDF):** [`relatorio-parte3.docx.pdf`](relatorio-parte3.docx.pdf)
+- **Vídeo de apresentação (~20 min):** [https://www.youtube.com/watch?v=nUpP_CoOVII](https://www.youtube.com/watch?v=nUpP_CoOVII)
+- **Script de execução comparativa:** [`evidencias/rodar.sh`](evidencias/rodar.sh) (guia detalhado em [`evidencias/README.md`](evidencias/README.md))
+- **Saídas coletadas:**
+  - `BASELINE`: [`evidencias/baseline/resumo.txt`](evidencias/baseline/resumo.txt), [`compras.jsonl`](evidencias/baseline/compras.jsonl), [`logs.jsonl`](evidencias/baseline/logs.jsonl) e [`evidencias-mecanismos.txt`](evidencias/baseline/evidencias-mecanismos.txt)
+  - `FAULT-TOLERANT`: [`evidencias/fault-tolerant/resumo.txt`](evidencias/fault-tolerant/resumo.txt), [`compras.jsonl`](evidencias/fault-tolerant/compras.jsonl), [`logs.jsonl`](evidencias/fault-tolerant/logs.jsonl), [`status-durante.jsonl`](evidencias/fault-tolerant/status-durante.jsonl) e [`evidencias-mecanismos.txt`](evidencias/fault-tolerant/evidencias-mecanismos.txt)
+
+### Como executar o teste de carga comparativo
+
+**Pré-requisitos:** `git`, `docker` (com `docker compose`), `bash`, `curl`, `jq` e `tar`. No Windows, execute pelo **Git Bash**.
+
+A partir da raiz do repositório, execute o mesmo script contra cada uma das duas tags (sem editar código):
+
+```bash
+# 1. Executa o experimento contra a tag BASELINE
+./evidencias/rodar.sh BASELINE
+
+# 2. Executa o mesmo experimento contra a tag FAULT-TOLERANT
+./evidencias/rodar.sh FAULT-TOLERANT
+```
+
+Em cada execução, o script automaticamente:
+1. Extrai `imdtravel/` diretamente da tag Git informada (`git archive`) e compila a imagem Docker correspondente, sem alterar a branch atual.
+2. Limpa completamente o estado anterior (`docker compose down -v`), recriando as dependências e zerando `/sales` e a fila de bônus pendentes.
+3. Sobe `airlineshub`, `exchange` e `fidelity` na imagem `parte2` com **todas as quatro falhas ligadas simultaneamente**.
+4. Dispara as compras de forma concorrente com `X-Correlation-Id` único por compra e monitora `GET /status` durante a carga (na `FAULT-TOLERANT`).
+5. Aguarda a recuperação do `Fidelity` e o reenvio dos bônus pendentes (`pendingBonuses == 0`), calcula todas as métricas e grava os arquivos de saída em `evidencias/<versao>/`.
+
+Para sobrescrever parâmetros pontualmente (ex.: teste rápido), use variáveis de ambiente:
+```bash
+COMPRAS=20 CONCORRENCIA=5 ./evidencias/rodar.sh FAULT-TOLERANT
+```
+
+### Parâmetros utilizados nas execuções oficiais
+
+- **Carga e ambiente:** `COMPRAS=200`, `CONCORRENCIA=10`, `INTERVALO_MS=250`, `VOO=IMD200`, `DIA=2026-12-05`, `CATALOG_SEATS=250`, `DEADLINE_LIMITE_MS=5000`, `IMAGE_TAG=parte2`.
+- **Injeção de falhas (idêntica nas duas versões):**
+
+| Falha | Endpoint | Serviço | Variáveis | `p` | `ttlSec` |
+|---|---|---|---|---|---|
+| Tempo | `GET /flight` | AirlinesHub | `FAULT_FLIGHT_P`, `FAULT_FLIGHT_TTL_SEC` | `0.2` | `3` |
+| Omissão | `POST /sell` | AirlinesHub | `FAULT_SELL_P`, `FAULT_SELL_TTL_SEC` | `0.15` | `3` |
+| Resposta | `GET /convert` | Exchange | `FAULT_CONVERT_P`, `FAULT_CONVERT_TTL_SEC` | `0.3` | `0` |
+| Crash | `POST /bonus` | Fidelity | `FAULT_BONUS_P`, `FAULT_BONUS_TTL_SEC` | `0.25` | `5` |
+
+### Resumo das execuções oficiais (`evidencias/`)
+
+| Medida | `BASELINE` (`7ee8b98`) | `FAULT-TOLERANT` (`3c840b4`) |
+|---|---|---|
+| Compras tentadas | `200` | `200` |
+| Compras concluídas (`201`) | `23` | `29` (`26` degradadas) |
+| Respostas por código | `500=177` | `503=125`, `504=46` |
+| Tempo de resposta (médio / p95 / máximo) | `2957 ms` / `5721 ms` / `6062 ms` | `837 ms` / `2932 ms` / `3033 ms` |
+| Compras acima do prazo total (`> 5000 ms`) | `32` | `0` |
+| Vendas com valor inválido em `/sales` | `1` | `0` |
+| Assentos consumidos sem venda registrada | `160` (`183` consumidos, `23` em `/sales`) | `46` (`75` consumidos, `29` em `/sales`) |
+| Bônus devidos (`/sales`) × creditados | `23 × 23` *(160 assentos sem registro)* | `29 × 29` *(19 via `bonus-pending`)* |
+
+---
+
 ## Implementação da Equipe (`imdtravel`)
 
 O serviço **IMDTravel** foi desenvolvido pela equipe em **Java 21** com **Spring Boot 4**:
@@ -226,8 +292,10 @@ Configurações e taxas de câmbio são injetadas via variáveis de ambiente no 
 | [Como testar](TESTES.md) | Procedimentos de testes manuais, scripts e validação de logs. |
 | [Especificação da Parte 2](docs/parte2-especificacao.md) | Propriedades P1 a P7 e forma de entrega. |
 | [Evidências da Parte 1](tests/evidencias/EVIDENCIAS.md) | Saídas e prints dos testes da `BASELINE` sem falhas injetadas. |
-| [Evidências da BASELINE sob falha](tests/evidencias/baseline/RESUMO.md) | Medições antes da tolerância a falhas. |
-| [Evidências da FAULT-TOLERANT](tests/evidencias/fault-tolerant/RESUMO.md) | Os mesmos cenários na versão tolerante, comparados. |
+| [Evidências da BASELINE sob falha](tests/evidencias/baseline/RESUMO.md) | Medições antes da tolerância a falhas (Parte 2). |
+| [Evidências da FAULT-TOLERANT](tests/evidencias/fault-tolerant/RESUMO.md) | Os mesmos cenários na versão tolerante, comparados (Parte 2). |
+| [Relatório da Parte 3 (PDF)](relatorio-parte3.docx.pdf) | Explicação dos mecanismos, comparação `BASELINE` × `FAULT-TOLERANT` e avaliação. |
+| [Experimento comparativo (Parte 3)](evidencias/README.md) | Guia do script `evidencias/rodar.sh`, parâmetros e arquivos de saída. |
 
 ---
 

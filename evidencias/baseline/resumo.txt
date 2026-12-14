@@ -1,0 +1,37 @@
+================================================================================
+EXECUÇÃO COMPARATIVA — IMDTRAVEL (BASELINE @ 7ee8b98)
+================================================================================
+Data/Hora (UTC):    2026-12-13T17:16:46Z
+Usuário do teste:   exp_baseline_20261213141604
+Correlation IDs:    exp-baseline-20261213141604-1 .. exp-baseline-20261213141604-200
+Máquina:            MINGW64_NT-10.0-26300 3.4.10-87d57229.x86_64 x86_64 | CPU: AMD Ryzen 7 5700U with Radeon Graphics          | RAM: 17.8 GB | Docker version 24.0.7, build afdd53b
+
+--- Parâmetros (Quadros 8 e 9) ---
+Versão:             BASELINE (7ee8b98)
+Imagens deps:       parte2
+Compras:            200 (concorrência: 10, intervalo: 250ms, duração carga: 93s)
+Voo / Dia:          IMD200 / 2026-12-05 (CATALOG_SEATS=250)
+Prazo total (P1):   5000 ms
+Falha Tempo:        FAULT_FLIGHT_P=0.2, FAULT_FLIGHT_TTL_SEC=3
+Falha Omissão:      FAULT_SELL_P=0.15, FAULT_SELL_TTL_SEC=3
+Falha Resposta:     FAULT_CONVERT_P=0.3, FAULT_CONVERT_TTL_SEC=0
+Falha Crash:        FAULT_BONUS_P=0.25, FAULT_BONUS_TTL_SEC=5
+
+--- Tabela 1: Medidas coletadas ---
+Compras tentadas:                            200
+Compras concluídas (201):                   23
+Respostas por código:                       201=23, 409=0, 500=177, 502=0, 503=0, 504=0, outros=0, sem_resp=0
+Tempo de resposta (médio / p95 / máximo):  2957 ms / 5721 ms / 6062 ms
+Compras acima do prazo total (> 5000 ms):    32
+Vendas com valor inválido em /sales:        1
+Assentos consumidos no AirlinesHub:          183 (estoque 250 -> 67)
+Vendas registradas em /sales:                23
+Assentos consumidos sem venda registrada:    160
+Bônus devidos (/sales) x creditados:        23 x 23 (assentos consumidos: 183)
+
+--- Detalhes de degradação (FAULT-TOLERANT) ---
+Compras 201 degradadas:                      0 (price-cached=0, rate-cached=0, bonus-pending=0)
+
+--- Arquivos salvos em /c/Users/jadil/OneDrive/Documentos/B.T.I UFRN/6º Semestre/Tópicos especiais em engenharia de software IV/imdtravel-tolerancia/evidencias/baseline ---
+  resumo.txt | compras.jsonl | sales.json | points.json | logs.jsonl | evidencias-mecanismos.txt
+================================================================================

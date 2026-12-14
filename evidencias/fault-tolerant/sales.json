@@ -1,0 +1,292 @@
+[
+  {
+    "correlationId": "exp-fault-tolerant-20261213141917-1",
+    "transactionId": "0f68470b-ac33-4427-882e-56956d6dd091",
+    "flight": "IMD200",
+    "day": "2026-12-05",
+    "user": "exp_fault-tolerant_20261213141917",
+    "valueUSD": 469.50,
+    "valueBRL": 2574.83,
+    "ts": "2026-12-13T17:19:56.030224172Z"
+  },
+  {
+    "correlationId": "exp-fault-tolerant-20261213141917-3",
+    "transactionId": "1b77a193-d056-40db-95f6-2f28190bb469",
+    "flight": "IMD200",
+    "day": "2026-12-05",
+    "user": "exp_fault-tolerant_20261213141917",
+    "valueUSD": 469.50,
+    "valueBRL": 2574.83,
+    "ts": "2026-12-13T17:19:56.223878986Z"
+  },
+  {
+    "correlationId": "exp-fault-tolerant-20261213141917-2",
+    "transactionId": "5205a227-ba30-4f44-9099-66f0332968c5",
+    "flight": "IMD200",
+    "day": "2026-12-05",
+    "user": "exp_fault-tolerant_20261213141917",
+    "valueUSD": 469.50,
+    "valueBRL": 2574.83,
+    "ts": "2026-12-13T17:19:56.233272049Z"
+  },
+  {
+    "correlationId": "exp-fault-tolerant-20261213141917-4",
+    "transactionId": "05729b62-513b-4756-8de9-75dfe73d1721",
+    "flight": "IMD200",
+    "day": "2026-12-05",
+    "user": "exp_fault-tolerant_20261213141917",
+    "valueUSD": 469.50,
+    "valueBRL": 2579.06,
+    "ts": "2026-12-13T17:19:58.160649901Z"
+  },
+  {
+    "correlationId": "exp-fault-tolerant-20261213141917-5",
+    "transactionId": "023df69b-7e68-48a4-a917-ec9b9bce7c87",
+    "flight": "IMD200",
+    "day": "2026-12-05",
+    "user": "exp_fault-tolerant_20261213141917",
+    "valueUSD": 469.50,
+    "valueBRL": 2579.06,
+    "ts": "2026-12-13T17:19:58.708199641Z"
+  },
+  {
+    "correlationId": "exp-fault-tolerant-20261213141917-6",
+    "transactionId": "9c2cba5b-f8eb-43e7-9424-2b5733a75378",
+    "flight": "IMD200",
+    "day": "2026-12-05",
+    "user": "exp_fault-tolerant_20261213141917",
+    "valueUSD": 469.50,
+    "valueBRL": 2579.06,
+    "ts": "2026-12-13T17:19:58.726725114Z"
+  },
+  {
+    "correlationId": "exp-fault-tolerant-20261213141917-11",
+    "transactionId": "ac3c405f-57fa-424e-89e6-c81f7bd3ad32",
+    "flight": "IMD200",
+    "day": "2026-12-05",
+    "user": "exp_fault-tolerant_20261213141917",
+    "valueUSD": 469.50,
+    "valueBRL": 2579.06,
+    "ts": "2026-12-13T17:19:59.096798910Z"
+  },
+  {
+    "correlationId": "exp-fault-tolerant-20261213141917-74",
+    "transactionId": "6c040846-f6ac-48c6-89b1-7d17177439d5",
+    "flight": "IMD200",
+    "day": "2026-12-05",
+    "user": "exp_fault-tolerant_20261213141917",
+    "valueUSD": 469.50,
+    "valueBRL": 2581.22,
+    "ts": "2026-12-13T17:20:19.945471308Z"
+  },
+  {
+    "correlationId": "exp-fault-tolerant-20261213141917-77",
+    "transactionId": "704d19f9-4826-4b3a-8fd8-bf9141e0ee05",
+    "flight": "IMD200",
+    "day": "2026-12-05",
+    "user": "exp_fault-tolerant_20261213141917",
+    "valueUSD": 469.50,
+    "valueBRL": 2583.19,
+    "ts": "2026-12-13T17:20:20.858731003Z"
+  },
+  {
+    "correlationId": "exp-fault-tolerant-20261213141917-78",
+    "transactionId": "1f6e7128-22c7-45c0-8e66-adbfd8fea25b",
+    "flight": "IMD200",
+    "day": "2026-12-05",
+    "user": "exp_fault-tolerant_20261213141917",
+    "valueUSD": 469.50,
+    "valueBRL": 2583.19,
+    "ts": "2026-12-13T17:20:21.290674635Z"
+  },
+  {
+    "correlationId": "exp-fault-tolerant-20261213141917-79",
+    "transactionId": "a6ccc9ab-f0ed-4cfd-acdd-a410f61eb2f7",
+    "flight": "IMD200",
+    "day": "2026-12-05",
+    "user": "exp_fault-tolerant_20261213141917",
+    "valueUSD": 469.50,
+    "valueBRL": 2583.19,
+    "ts": "2026-12-13T17:20:21.509950981Z"
+  },
+  {
+    "correlationId": "exp-fault-tolerant-20261213141917-80",
+    "transactionId": "1f2a1f50-73c0-4b24-b8ec-ebbfee90e755",
+    "flight": "IMD200",
+    "day": "2026-12-05",
+    "user": "exp_fault-tolerant_20261213141917",
+    "valueUSD": 469.50,
+    "valueBRL": 2583.19,
+    "ts": "2026-12-13T17:20:21.984854257Z"
+  },
+  {
+    "correlationId": "exp-fault-tolerant-20261213141917-104",
+    "transactionId": "a67d4cac-e315-44d5-8100-a75e3d56b182",
+    "flight": "IMD200",
+    "day": "2026-12-05",
+    "user": "exp_fault-tolerant_20261213141917",
+    "valueUSD": 469.50,
+    "valueBRL": 2583.19,
+    "ts": "2026-12-13T17:20:29.672442475Z"
+  },
+  {
+    "correlationId": "exp-fault-tolerant-20261213141917-107",
+    "transactionId": "5582b3ae-db8d-4234-b5a9-bf43ea16eb55",
+    "flight": "IMD200",
+    "day": "2026-12-05",
+    "user": "exp_fault-tolerant_20261213141917",
+    "valueUSD": 469.50,
+    "valueBRL": 2583.19,
+    "ts": "2026-12-13T17:20:30.344906135Z"
+  },
+  {
+    "correlationId": "exp-fault-tolerant-20261213141917-108",
+    "transactionId": "6386c798-c1f7-44e0-8ed3-583694d80875",
+    "flight": "IMD200",
+    "day": "2026-12-05",
+    "user": "exp_fault-tolerant_20261213141917",
+    "valueUSD": 469.50,
+    "valueBRL": 2583.19,
+    "ts": "2026-12-13T17:20:30.612816849Z"
+  },
+  {
+    "correlationId": "exp-fault-tolerant-20261213141917-109",
+    "transactionId": "313ae4ef-7b20-4d33-817b-3cca13b7f7ff",
+    "flight": "IMD200",
+    "day": "2026-12-05",
+    "user": "exp_fault-tolerant_20261213141917",
+    "valueUSD": 469.50,
+    "valueBRL": 2583.19,
+    "ts": "2026-12-13T17:20:31.487150299Z"
+  },
+  {
+    "correlationId": "exp-fault-tolerant-20261213141917-132",
+    "transactionId": "8a7a36b7-0038-47da-8856-b5b362518ce5",
+    "flight": "IMD200",
+    "day": "2026-12-05",
+    "user": "exp_fault-tolerant_20261213141917",
+    "valueUSD": 469.50,
+    "valueBRL": 2580.47,
+    "ts": "2026-12-13T17:20:39.004010208Z"
+  },
+  {
+    "correlationId": "exp-fault-tolerant-20261213141917-135",
+    "transactionId": "0bae0a98-5c84-4d9c-8e27-e11ac6a61458",
+    "flight": "IMD200",
+    "day": "2026-12-05",
+    "user": "exp_fault-tolerant_20261213141917",
+    "valueUSD": 469.50,
+    "valueBRL": 2580.47,
+    "ts": "2026-12-13T17:20:39.592638234Z"
+  },
+  {
+    "correlationId": "exp-fault-tolerant-20261213141917-136",
+    "transactionId": "ea5b3b82-478b-46fa-8b9b-cf8939189a39",
+    "flight": "IMD200",
+    "day": "2026-12-05",
+    "user": "exp_fault-tolerant_20261213141917",
+    "valueUSD": 469.50,
+    "valueBRL": 2580.47,
+    "ts": "2026-12-13T17:20:40.318272219Z"
+  },
+  {
+    "correlationId": "exp-fault-tolerant-20261213141917-137",
+    "transactionId": "e93ae3f1-1ef6-4892-a52c-6c8b04d08ec4",
+    "flight": "IMD200",
+    "day": "2026-12-05",
+    "user": "exp_fault-tolerant_20261213141917",
+    "valueUSD": 469.50,
+    "valueBRL": 2580.47,
+    "ts": "2026-12-13T17:20:40.494764207Z"
+  },
+  {
+    "correlationId": "exp-fault-tolerant-20261213141917-139",
+    "transactionId": "503d38a4-7e24-403f-9cb1-b2541a492c7f",
+    "flight": "IMD200",
+    "day": "2026-12-05",
+    "user": "exp_fault-tolerant_20261213141917",
+    "valueUSD": 469.50,
+    "valueBRL": 2580.47,
+    "ts": "2026-12-13T17:20:40.921381293Z"
+  },
+  {
+    "correlationId": "exp-fault-tolerant-20261213141917-138",
+    "transactionId": "68bfe816-5c0c-4f0e-aa7f-41e78ba65656",
+    "flight": "IMD200",
+    "day": "2026-12-05",
+    "user": "exp_fault-tolerant_20261213141917",
+    "valueUSD": 469.50,
+    "valueBRL": 2580.47,
+    "ts": "2026-12-13T17:20:41.061906069Z"
+  },
+  {
+    "correlationId": "exp-fault-tolerant-20261213141917-162",
+    "transactionId": "a32a604b-60b0-456f-9f86-185b9a69603a",
+    "flight": "IMD200",
+    "day": "2026-12-05",
+    "user": "exp_fault-tolerant_20261213141917",
+    "valueUSD": 469.50,
+    "valueBRL": 2580.47,
+    "ts": "2026-12-13T17:20:48.603915897Z"
+  },
+  {
+    "correlationId": "exp-fault-tolerant-20261213141917-164",
+    "transactionId": "dccb80bd-6f70-4439-8eec-3bc23acb6b12",
+    "flight": "IMD200",
+    "day": "2026-12-05",
+    "user": "exp_fault-tolerant_20261213141917",
+    "valueUSD": 469.50,
+    "valueBRL": 2580.47,
+    "ts": "2026-12-13T17:20:49.289007828Z"
+  },
+  {
+    "correlationId": "exp-fault-tolerant-20261213141917-165",
+    "transactionId": "5d62dc29-06be-4f4b-af20-b2d67c1f049a",
+    "flight": "IMD200",
+    "day": "2026-12-05",
+    "user": "exp_fault-tolerant_20261213141917",
+    "valueUSD": 469.50,
+    "valueBRL": 2580.47,
+    "ts": "2026-12-13T17:20:49.883785305Z"
+  },
+  {
+    "correlationId": "exp-fault-tolerant-20261213141917-166",
+    "transactionId": "ed57b962-2501-48d6-bdfd-7992d0d67c60",
+    "flight": "IMD200",
+    "day": "2026-12-05",
+    "user": "exp_fault-tolerant_20261213141917",
+    "valueUSD": 469.50,
+    "valueBRL": 2580.47,
+    "ts": "2026-12-13T17:20:50.273799967Z"
+  },
+  {
+    "correlationId": "exp-fault-tolerant-20261213141917-167",
+    "transactionId": "b0b9e2d7-07cc-4ca4-ba46-3945b28266e1",
+    "flight": "IMD200",
+    "day": "2026-12-05",
+    "user": "exp_fault-tolerant_20261213141917",
+    "valueUSD": 469.50,
+    "valueBRL": 2580.47,
+    "ts": "2026-12-13T17:20:51.787610410Z"
+  },
+  {
+    "correlationId": "exp-fault-tolerant-20261213141917-168",
+    "transactionId": "d47f9137-d489-4d7a-9bd3-02b410e3b2be",
+    "flight": "IMD200",
+    "day": "2026-12-05",
+    "user": "exp_fault-tolerant_20261213141917",
+    "valueUSD": 469.50,
+    "valueBRL": 2580.47,
+    "ts": "2026-12-13T17:20:51.794343967Z"
+  },
+  {
+    "correlationId": "exp-fault-tolerant-20261213141917-191",
+    "transactionId": "f56fdcfd-b3bd-49d3-8519-84667670c364",
+    "flight": "IMD200",
+    "day": "2026-12-05",
+    "user": "exp_fault-tolerant_20261213141917",
+    "valueUSD": 469.50,
+    "valueBRL": 2591.22,
+    "ts": "2026-12-13T17:20:59.767947999Z"
+  }
+]

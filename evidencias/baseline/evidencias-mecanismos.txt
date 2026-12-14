@@ -1,0 +1,23 @@
+=== EVIDÊNCIAS POR MECANISMO (BASELINE / 7ee8b98) ===
+Prefixo X-Correlation-Id: exp-baseline-20261213141604-*
+
+--- M1: Tempo limite / prazo total (evento prazo.excedido ou resposta 504) ---
+(amostra de compras 504 em compras.jsonl):
+
+--- M2: Disjuntor (eventos cb.transicao e cb.rejeitada) ---
+
+--- M3: Validação da taxa de câmbio (falha.resposta no Exchange) ---
+{"ts":"2026-12-13T17:16:48.473Z","svc":"exchange","cid":"exp-baseline-20261213141604-3","event":"falha.disparada","ms":null,"level":"INFO","logger":"br.ufrn.imdtravel.common.falhas.ModeloFalha","msg":"falha resposta disparou em /convert","endpoint":"/convert","tipo":"resposta","p":0.3,"ttlSec":0,"fimJanela":"2026-12-13T17:16:48.473Z"}
+{"ts":"2026-12-13T17:16:48.511Z","svc":"exchange","cid":"exp-baseline-20261213141604-3","event":"falha.corrupcao","ms":null,"level":"INFO","logger":"br.ufrn.imdtravel.exchange.CorrupcaoTaxa","msg":"rate 5.5136 trocado por 0 (zero)","variante":"zero","rateReal":5.5136,"rateEnviado":"0"}
+{"ts":"2026-12-13T17:16:48.518Z","svc":"exchange","cid":"exp-baseline-20261213141604-3","event":"falha.aplicada","ms":0,"level":"INFO","logger":"br.ufrn.imdtravel.common.falhas.InjecaoFalhas","msg":"falha resposta aplicada em /convert","endpoint":"/convert","tipo":"resposta","disparou":true,"fimJanela":"2026-12-13T17:16:48.473Z"}
+{"ts":"2026-12-13T17:16:51.830Z","svc":"exchange","cid":"exp-baseline-20261213141604-5","event":"falha.disparada","ms":null,"level":"INFO","logger":"br.ufrn.imdtravel.common.falhas.ModeloFalha","msg":"falha resposta disparou em /convert","endpoint":"/convert","tipo":"resposta","p":0.3,"ttlSec":0,"fimJanela":"2026-12-13T17:16:51.829Z"}
+{"ts":"2026-12-13T17:16:51.831Z","svc":"exchange","cid":"exp-baseline-20261213141604-11","event":"falha.disparada","ms":null,"level":"INFO","logger":"br.ufrn.imdtravel.common.falhas.ModeloFalha","msg":"falha resposta disparou em /convert","endpoint":"/convert","tipo":"resposta","p":0.3,"ttlSec":0,"fimJanela":"2026-12-13T17:16:51.830Z"}
+(vendas com valor inválido em /sales: 1):
+{"correlationId":"exp-baseline-20261213141604-142","transactionId":"4f9c5c86-5687-4bd7-bb72-7f3e53fd3e85","flight":"IMD200","day":"2026-12-05","user":"exp_baseline_20261213141604","valueUSD":469.50,"valueBRL":-2581.08,"ts":"2026-12-13T17:17:53.882504031Z"}
+
+--- M4: Reutilização do último valor válido (evento cache.usado + degradations) ---
+(amostra de compras com price-cached ou rate-cached):
+
+--- M5: Venda sem repetição e resposta honesta (evento venda.desconhecida) ---
+
+--- M6: Compra degradada e fila persistente de bônus ---
