@@ -116,7 +116,7 @@ Esta etapa documenta os mecanismos de tolerância a falhas implementados na Part
 
 ### Entregáveis
 
-- **Relatório (PDF):** [`relatorio-parte3.docx.pdf`](relatorio-parte3.docx.pdf)
+- **Relatório (PDF):** [`relatorio-parte3.pdf`](relatorio-parte3.pdf)
 - **Vídeo de apresentação (~20 min):** [https://www.youtube.com/watch?v=nUpP_CoOVII](https://www.youtube.com/watch?v=nUpP_CoOVII)
 - **Script de execução comparativa:** [`evidencias/rodar.sh`](evidencias/rodar.sh) (guia detalhado em [`evidencias/README.md`](evidencias/README.md))
 - **Saídas coletadas:**
@@ -294,7 +294,7 @@ Configurações e taxas de câmbio são injetadas via variáveis de ambiente no 
 | [Evidências da Parte 1](tests/evidencias/EVIDENCIAS.md) | Saídas e prints dos testes da `BASELINE` sem falhas injetadas. |
 | [Evidências da BASELINE sob falha](tests/evidencias/baseline/RESUMO.md) | Medições antes da tolerância a falhas (Parte 2). |
 | [Evidências da FAULT-TOLERANT](tests/evidencias/fault-tolerant/RESUMO.md) | Os mesmos cenários na versão tolerante, comparados (Parte 2). |
-| [Relatório da Parte 3 (PDF)](relatorio-parte3.docx.pdf) | Explicação dos mecanismos, comparação `BASELINE` × `FAULT-TOLERANT` e avaliação. |
+| [Relatório da Parte 3 (PDF)](relatorio-parte3.pdf) | Explicação dos mecanismos, comparação `BASELINE` × `FAULT-TOLERANT` e avaliação. |
 | [Experimento comparativo (Parte 3)](evidencias/README.md) | Guia do script `evidencias/rodar.sh`, parâmetros e arquivos de saída. |
 
 ---
